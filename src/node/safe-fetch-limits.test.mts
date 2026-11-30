@@ -29,7 +29,7 @@ beforeAll(async () => {
           clearInterval(interval);
           res.end();
         }
-      }, 50);
+      }, 200);
     }
     // "/hang" never responds.
   });
@@ -62,7 +62,7 @@ describe("safeFetch limits", () => {
   });
 
   it("does not cut off a body that keeps arriving after timeoutMs", async () => {
-    const response = await safeFetch(`${base}/trickle`, { timeoutMs: 200 });
+    const response = await safeFetch(`${base}/trickle`, { timeoutMs: 1_000 });
     expect(await response.text()).toBe("xxxxxx");
   });
 

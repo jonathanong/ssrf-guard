@@ -3,9 +3,12 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { checkFetchLimits, dispatcherLimits, startDeadline } from "./fetch-limits.mjs";
 
 describe("checkFetchLimits", () => {
-  it.each([0, -1, 1.5, Number.NaN])("rejects timeoutMs %s", (timeoutMs) => {
-    expect(() => checkFetchLimits({ timeoutMs, maxResponseBytes: 1 })).toThrow(RangeError);
-  });
+  it.each([0, -1, 1.5, Number.NaN, 2_147_483_648, Number.MAX_SAFE_INTEGER])(
+    "rejects timeoutMs %s",
+    (timeoutMs) => {
+      expect(() => checkFetchLimits({ timeoutMs, maxResponseBytes: 1 })).toThrow(RangeError);
+    },
+  );
 
   it.each([-1, 1.5, Number.NaN])("rejects maxResponseBytes %s", (maxResponseBytes) => {
     expect(() => checkFetchLimits({ timeoutMs: 1, maxResponseBytes })).toThrow(RangeError);
@@ -13,6 +16,7 @@ describe("checkFetchLimits", () => {
 
   it.each([
     [1, 0],
+    [2_147_483_647, 1],
     [Infinity, Infinity],
   ])("accepts timeoutMs %s and maxResponseBytes %s", (timeoutMs, maxResponseBytes) => {
     expect(() => checkFetchLimits({ timeoutMs, maxResponseBytes })).not.toThrow();

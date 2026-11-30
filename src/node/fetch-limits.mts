@@ -3,6 +3,9 @@ import type { PinnedDispatcherOptions } from "./pinned-dispatcher.mjs";
 export const DEFAULT_TIMEOUT_MS = 30_000;
 export const DEFAULT_MAX_RESPONSE_BYTES = 10 * 1024 * 1024;
 
+// setTimeout treats a larger delay as 1 ms, so a "very long" timeout would fire at once.
+const MAX_TIMEOUT_MS = 2_147_483_647;
+
 export interface FetchLimits {
   timeoutMs: number;
   maxResponseBytes: number;
@@ -14,8 +17,11 @@ export interface FetchDeadline {
 }
 
 export function checkFetchLimits({ timeoutMs, maxResponseBytes }: FetchLimits): void {
-  if (!(timeoutMs > 0) || (timeoutMs !== Infinity && !Number.isInteger(timeoutMs))) {
-    throw new RangeError("timeoutMs must be a positive integer or Infinity");
+  if (
+    timeoutMs !== Infinity &&
+    !(Number.isInteger(timeoutMs) && timeoutMs > 0 && timeoutMs <= MAX_TIMEOUT_MS)
+  ) {
+    throw new RangeError(`timeoutMs must be an integer from 1 to ${MAX_TIMEOUT_MS}, or Infinity`);
   }
   if (
     !(maxResponseBytes >= 0) ||
