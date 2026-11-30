@@ -66,7 +66,7 @@ jobs:
           name: package
           path: ${{ runner.temp }}/package/*.tgz
           if-no-files-found: error
-          retention-days: 1
+          retention-days: 30
 
   # The only job that sees RELEASE_TOKEN. It runs nothing from the dependency tree.
   # The commit and tag go up in one atomic push before anything is published, so a
@@ -120,7 +120,8 @@ jobs:
         run: git push --atomic "https://x-access-token:${RELEASE_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:main "refs/tags/v$VERSION"
 
   # Holds only the OIDC publish credential and publishes the tarball built above.
-  # If it fails, the commit and tag are already on main: re-run this job.
+  # If it fails, the commit and tag are already on main: re-run this job within the
+  # tarball artifact's 30-day retention.
   publish:
     needs: [build, push]
     runs-on: ubuntu-slim
