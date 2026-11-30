@@ -1,13 +1,9 @@
 /* oxlint-disable no-await-in-loop -- redirects must validate and fetch each hop sequentially */
-import {
-  fetch as undiciFetch,
-  Headers,
-  type Dispatcher,
-  type Response as UndiciResponse,
-} from "undici";
+import { fetch as undiciFetch, type Dispatcher, type Response as UndiciResponse } from "undici";
 import { validateUrl } from "./validate-url.mjs";
 import { createPinnedDispatcher } from "./pinned-dispatcher.mjs";
 import { UnsafeUrlError } from "./errors.mjs";
+import { checkStripHeaders, headersForRedirect } from "./redirect-headers.mjs";
 import {
   DEFAULT_MAX_RESPONSE_BYTES,
   DEFAULT_TIMEOUT_MS,
@@ -23,6 +19,8 @@ export interface SafeFetchOptions extends Omit<RequestInit, "signal"> {
   blockedHostnames?: BlockedHostnamePolicy;
   allowedProtocols?: readonly AllowedProtocol[];
   maxRedirects?: number;
+  /** Extra request headers to drop when a redirect goes to another origin. */
+  crossOriginStripHeaders?: readonly string[];
   timeoutMs?: number;
   maxResponseBytes?: number;
   signal?: AbortSignal;
@@ -32,20 +30,6 @@ const DEFAULT_MAX_REDIRECTS = 10;
 const DEFAULT_ALLOWED_PROTOCOLS: readonly AllowedProtocol[] = ["http:", "https:"];
 const HTTP_PROTOCOLS = new Set<AllowedProtocol>(DEFAULT_ALLOWED_PROTOCOLS);
 const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308]);
-
-// Security: headers stripped on cross-origin redirects
-const SENSITIVE_HEADERS = new Set(["authorization", "cookie", "cookie2", "proxy-authorization"]);
-const REQUEST_BODY_HEADERS = new Set([
-  "content-disposition",
-  "content-encoding",
-  "content-language",
-  "content-length",
-  "content-location",
-  "content-md5",
-  "content-range",
-  "content-type",
-  "transfer-encoding",
-]);
 
 type NonEmptyAddresses = [ResolvedSafeAddress, ...ResolvedSafeAddress[]];
 
@@ -107,8 +91,10 @@ async function fetchFollowingRedirects(
     blockedHostnames,
     allowedProtocols = DEFAULT_ALLOWED_PROTOCOLS,
     maxRedirects = DEFAULT_MAX_REDIRECTS,
+    crossOriginStripHeaders = [],
     ...fetchInit
   } = options;
+  checkStripHeaders(crossOriginStripHeaders);
   let currentFetchInit = fetchInit;
   let currentUrl = parseInitialUrl(initialUrl);
 
@@ -172,19 +158,13 @@ async function fetchFollowingRedirects(
         delete currentFetchInit.body;
       }
 
-      // Strip sensitive headers on cross-origin redirect, and body-related headers if method changed
-      if ((nextUrl.origin !== currentUrl.origin || isMethodChanged) && currentFetchInit.headers) {
-        const headers = new Headers(currentFetchInit.headers);
-        if (nextUrl.origin !== currentUrl.origin) {
-          for (const sensitiveHeader of SENSITIVE_HEADERS) {
-            headers.delete(sensitiveHeader);
-          }
-        }
-        if (isMethodChanged) {
-          for (const bodyHeader of REQUEST_BODY_HEADERS) {
-            headers.delete(bodyHeader);
-          }
-        }
+      // Strip credential headers on cross-origin redirect, and body headers if the method changed
+      const headers = headersForRedirect(currentFetchInit.headers, {
+        crossOrigin: nextUrl.origin !== currentUrl.origin,
+        methodChanged: isMethodChanged,
+        crossOriginStripHeaders,
+      });
+      if (headers !== undefined) {
         currentFetchInit = { ...currentFetchInit, headers: headers as HeadersInit };
       }
 

@@ -34,6 +34,13 @@ beforeAll(
           const crossOriginUrl = baseUrl.replace("127.0.0.1", "localhost");
           res.writeHead(302, { location: `${crossOriginUrl}/ok` });
           res.end();
+        } else if (req.url === "/cross-origin-then-same-origin") {
+          const crossOriginUrl = baseUrl.replace("127.0.0.1", "localhost");
+          res.writeHead(302, { location: `${crossOriginUrl}/relative-redirect` });
+          res.end();
+        } else if (req.url === "/relative-redirect") {
+          res.writeHead(302, { location: "/ok" });
+          res.end();
         } else if (req.url === "/redirect-loop") {
           res.writeHead(302, { location: `${baseUrl}/redirect-loop` });
           res.end();
@@ -104,6 +111,58 @@ describe("safeFetch", () => {
     expect(capturedHeaders.authorization).toBe("secret");
     expect(capturedHeaders.cookie).toBe("session=1");
     expect(capturedHeaders["x-custom"]).toBe("value");
+  });
+
+  it("strips crossOriginStripHeaders on cross-origin redirect", async () => {
+    mockValidateLocalhost();
+
+    const response = await safeFetch(`${baseUrl}/cross-origin-redirect`, {
+      headers: { "X-Api-Key": "secret", "x-custom": "value" },
+      crossOriginStripHeaders: ["x-api-key"],
+    });
+    expect(response.status).toBe(200);
+    await response.body?.cancel();
+
+    expect(capturedHeaders["x-api-key"]).toBeUndefined();
+    expect(capturedHeaders["x-custom"]).toBe("value");
+  });
+
+  it("keeps a stripped header dropped on later same-origin redirects", async () => {
+    mockValidateLocalhost();
+
+    const response = await safeFetch(`${baseUrl}/cross-origin-then-same-origin`, {
+      headers: { authorization: "secret", "x-api-key": "secret", "x-custom": "value" },
+      crossOriginStripHeaders: ["x-api-key"],
+    });
+    expect(response.status).toBe(200);
+    expect(new URL(response.url).hostname).toBe("localhost");
+    await response.body?.cancel();
+
+    expect(capturedHeaders.authorization).toBeUndefined();
+    expect(capturedHeaders["x-api-key"]).toBeUndefined();
+    expect(capturedHeaders["x-custom"]).toBe("value");
+  });
+
+  it("keeps crossOriginStripHeaders on same-origin redirect", async () => {
+    mockValidateLocalhost();
+
+    const response = await safeFetch(`${baseUrl}/redirect`, {
+      headers: { "x-api-key": "secret" },
+      crossOriginStripHeaders: ["x-api-key"],
+    });
+    expect(response.status).toBe(200);
+    await response.body?.cancel();
+
+    expect(capturedHeaders["x-api-key"]).toBe("secret");
+  });
+
+  it("rejects an invalid crossOriginStripHeaders name before fetching", async () => {
+    const validate = vi.spyOn(validateUrlMod, "validateUrl");
+
+    await expect(
+      safeFetch(`${baseUrl}/ok`, { crossOriginStripHeaders: ["bad header"] }),
+    ).rejects.toThrow(TypeError);
+    expect(validate).not.toHaveBeenCalled();
   });
 
   it("throws UnsafeUrlError for private IP literal", async () => {

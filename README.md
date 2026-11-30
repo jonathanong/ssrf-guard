@@ -164,8 +164,9 @@ Fetches a URL safely:
 
 - Validates and pins DNS addresses before each hop.
 - Follows redirects up to `maxRedirects` (default: 10), re-validating each.
+- On a redirect to another origin, drops `authorization`, `cookie`, `cookie2`, and `proxy-authorization`, plus any header named in `crossOriginStripHeaders` (case-insensitive). List custom credential headers such as `x-api-key` there, or they are sent to the new origin. Once dropped, a header stays dropped for the rest of the redirects.
 - Gives up with a `TimeoutError` if the final response headers have not arrived within `timeoutMs` (default: 30 000). The deadline covers DNS, connecting, and every redirect hop. It stops once `safeFetch` returns, so it does not cut off a long download; instead the body fails if no data arrives for `timeoutMs`.
-- Fails the body read once more than `maxResponseBytes` (default: 10 MiB) have arrived, with a `TypeError` whose `cause.code` is `UND_ERR_RES_EXCEEDED_MAX_SIZE`. The limit counts bytes on the wire: a compressed response can decode to more than this.
+- Fails the body read once more than `maxResponseBytes` (default: 10 MiB) have arrived, with a `TypeError` whose `cause.code` is `UND_ERR_RES_EXCEEDED_MAX_SIZE`. The limit counts bytes on the wire, before decompression, so a small gzip or brotli body can decode to far more than this. If you read the whole body into memory, cap the decoded size yourself while you read it, or send `accept-encoding: identity` so that the server sends it uncompressed.
 - Pass `Infinity` for `timeoutMs` or `maxResponseBytes` to turn that limit off.
 - Passes remaining `RequestInit` options through to `undici`.
 
@@ -174,6 +175,7 @@ interface SafeFetchOptions extends Omit<RequestInit, "signal"> {
   blockedHostnames?: BlockedHostnamePolicy;
   allowedProtocols?: readonly ("http:" | "https:")[];
   maxRedirects?: number;
+  crossOriginStripHeaders?: readonly string[];
   timeoutMs?: number;
   maxResponseBytes?: number;
   signal?: AbortSignal;
