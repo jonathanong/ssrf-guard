@@ -14,6 +14,7 @@ describe("validateResolvedAddresses with addresses that are not IPs", () => {
           "https://example.com",
           address,
           `DNS resolved to invalid IP: ${address}`,
+          "invalid_resolved_address",
         ),
       );
     },
@@ -27,6 +28,14 @@ describe("validateResolvedAddresses with addresses that are not IPs", () => {
     expect(() =>
       validateResolvedAddresses("https://example.com", "example.com", addresses),
     ).toThrow("DNS resolved to invalid IP: not-an-ip");
+  });
+
+  it("gives a private address the private_address code", () => {
+    expect(() =>
+      validateResolvedAddresses("https://example.com", "example.com", [
+        { address: "10.0.0.1", family: 4 },
+      ]),
+    ).toThrow(expect.objectContaining({ code: "private_address", address: "10.0.0.1" }));
   });
 
   it("still accepts public IPv4 and IPv6 addresses", () => {

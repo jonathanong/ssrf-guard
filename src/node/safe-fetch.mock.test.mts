@@ -73,6 +73,7 @@ describe("safeFetch (mocked)", () => {
   it("throws UnsafeUrlError for invalid initial URLs", async () => {
     await expect(safeFetch("not a url")).rejects.toMatchObject({
       reason: "invalid URL",
+      code: "invalid_url",
     });
     expect(vi.mocked(validateUrl)).not.toHaveBeenCalled();
     expect(vi.mocked(undiciFetch)).not.toHaveBeenCalled();
@@ -106,7 +107,10 @@ describe("safeFetch (mocked)", () => {
   it("rejects a disallowed initial protocol before validation or fetch", async () => {
     await expect(
       safeFetch("https://example.com/", { allowedProtocols: ["http:"] }),
-    ).rejects.toMatchObject({ reason: "protocol not allowed: https:" });
+    ).rejects.toMatchObject({
+      reason: "protocol not allowed: https:",
+      code: "protocol_not_allowed",
+    });
 
     expect(vi.mocked(validateUrl)).not.toHaveBeenCalled();
     expect(vi.mocked(undiciFetch)).not.toHaveBeenCalled();
@@ -152,6 +156,7 @@ describe("safeFetch (mocked)", () => {
     await expect(safeFetch("https://example.com/")).rejects.toThrow(UnsafeUrlError);
     await expect(safeFetch("https://example.com/")).rejects.toMatchObject({
       reason: "redirect response missing Location header",
+      code: "invalid_redirect",
     });
   });
 
@@ -161,6 +166,7 @@ describe("safeFetch (mocked)", () => {
     vi.mocked(undiciFetch).mockResolvedValue(redirect as never);
     await expect(safeFetch("https://example.com/")).rejects.toMatchObject({
       reason: "invalid redirect URL",
+      code: "invalid_redirect",
     });
   });
 
@@ -169,6 +175,7 @@ describe("safeFetch (mocked)", () => {
     vi.mocked(undiciFetch).mockResolvedValue(redirect as never);
     await expect(safeFetch("https://example.com/", { maxRedirects: 2 })).rejects.toMatchObject({
       reason: "too many redirects (max: 2)",
+      code: "too_many_redirects",
     });
   });
 

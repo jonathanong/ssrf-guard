@@ -5,6 +5,7 @@ import { UnsafeUrlError } from "./errors.mjs";
 describe("validateUrl", () => {
   it("throws UnsafeUrlError for invalid URL", async () => {
     await expect(validateUrl("not a url")).rejects.toThrow(UnsafeUrlError);
+    await expect(validateUrl("not a url")).rejects.toMatchObject({ code: "invalid_url" });
   });
 
   it("throws UnsafeUrlError for non-http scheme", async () => {
@@ -25,6 +26,7 @@ describe("validateUrl", () => {
       await expect(validateUrl(url)).rejects.toMatchObject({
         name: "UnsafeUrlError",
         reason: expect.stringContaining("IP address is private"),
+        code: "private_address",
       });
     },
   );

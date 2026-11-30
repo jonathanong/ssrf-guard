@@ -40,7 +40,7 @@ export async function validateUrl(
 
   const url = URL.parse(rawUrl);
   if (url === null) {
-    throw new UnsafeUrlError(rawUrl, "invalid URL");
+    throw new UnsafeUrlError(rawUrl, "invalid URL", "invalid_url");
   }
 
   const allowedProtocols = options?.allowedProtocols ?? DEFAULT_ALLOWED_PROTOCOLS;
@@ -48,17 +48,21 @@ export async function validateUrl(
     !HTTP_PROTOCOLS.has(url.protocol as AllowedProtocol) ||
     !allowedProtocols.includes(url.protocol as AllowedProtocol)
   ) {
-    throw new UnsafeUrlError(rawUrl, `protocol not allowed: ${url.protocol}`);
+    throw new UnsafeUrlError(
+      rawUrl,
+      `protocol not allowed: ${url.protocol}`,
+      "protocol_not_allowed",
+    );
   }
 
   const hostname = normalizeUrlHostname(url.hostname);
 
   if (isBlockedHostname(hostname, policy)) {
-    throw new UnsafeUrlError(rawUrl, `hostname not allowed: ${hostname}`);
+    throw new UnsafeUrlError(rawUrl, `hostname not allowed: ${hostname}`, "hostname_not_allowed");
   }
 
   if (net.isIP(hostname) !== 0 && isPrivateIp(hostname)) {
-    throw new UnsafeUrlError(rawUrl, `IP address is private: ${hostname}`);
+    throw new UnsafeUrlError(rawUrl, `IP address is private: ${hostname}`, "private_address");
   }
 
   const addresses = await lookupHostname(hostname, options);
@@ -69,7 +73,7 @@ export async function validateUrl(
     }));
   } catch (error) {
     if (error instanceof UnsafeResolvedAddressError) {
-      throw new UnsafeUrlError(rawUrl, error.message);
+      throw new UnsafeUrlError(rawUrl, error.message, error.code);
     }
     throw error;
   }

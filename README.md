@@ -109,7 +109,7 @@ Filters out null-route addresses (`0.0.0.0`, `::`), throws `UnsafeResolvedAddres
 
 #### `UnsafeResolvedAddressError`
 
-Thrown by `validateResolvedAddresses`. Properties: `rawUrl: string`, `address: string`. `rawUrl` and the message carry the URL with userinfo masked and the query string and fragment removed.
+Thrown by `validateResolvedAddresses`. Properties: `rawUrl: string`, `address: string`, `code: "private_address" | "invalid_resolved_address"`. `rawUrl` and the message carry the URL with userinfo masked and the query string and fragment removed.
 
 #### `DNS_NULL_ROUTE_CODE`
 
@@ -214,7 +214,21 @@ same best-effort shutdown.
 
 #### `UnsafeUrlError`
 
-Thrown by `validateUrl` and `safeFetch`. Properties: `rawUrl: string`, `reason: string`. `rawUrl` and the message carry the URL with userinfo masked and the query string and fragment removed.
+Thrown by `validateUrl` and `safeFetch`. Properties: `rawUrl: string`, `reason: string`, `code: UnsafeUrlErrorCode`. `rawUrl` and the message carry the URL with userinfo masked and the query string and fragment removed.
+
+Branch on `code`, not `reason`: the codes stay the same across releases, while `reason` is wording for people and may change.
+
+| `code`                     | Thrown when                                                                                 |
+| -------------------------- | ------------------------------------------------------------------------------------------- |
+| `invalid_url`              | The URL cannot be parsed.                                                                   |
+| `protocol_not_allowed`     | The protocol is not `http:` or `https:`, or not in `allowedProtocols`.                      |
+| `hostname_not_allowed`     | The hostname is `localhost`, ends in `.localhost` or `.local`, or is in `blockedHostnames`. |
+| `private_address`          | The host is a private IP address, or DNS resolved it to one.                                |
+| `invalid_resolved_address` | DNS returned something that is not an IP address.                                           |
+| `invalid_redirect`         | `safeFetch` got a redirect with no `Location` header or one it cannot parse.                |
+| `too_many_redirects`       | `safeFetch` followed more than `maxRedirects` redirects.                                    |
+
+`code` is `undefined` only on an `UnsafeUrlError` that you construct yourself without one. When every address is a null route, `validateUrl` throws a different error, with `code: DNS_NULL_ROUTE_CODE`.
 
 ## License
 
