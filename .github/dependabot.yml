@@ -12,6 +12,11 @@ updates:
         patterns: ["oxlint", "oxfmt"]
       vitest:
         patterns: ["vitest", "@vitest/*"]
+    ignore:
+      # Keep the types on the lowest supported Node major (engines.node >=24, CI runs 24),
+      # so type-checking rejects APIs that Node 24 lacks. Move this with the engines floor.
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
     versioning-strategy: increase
   - package-ecosystem: github-actions
     directory: /
