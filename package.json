@@ -1,6 +1,6 @@
 {
   "name": "ssrf-guard",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "SSRF protection: validate URLs, pin resolved IPs to the socket, eliminating the DNS-rebind window",
   "license": "MIT",
   "repository": {
