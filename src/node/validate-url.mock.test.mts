@@ -26,6 +26,19 @@ describe("validateUrl (mocked DNS)", () => {
   it("throws UnsafeUrlError when DNS resolves to private IP", async () => {
     vi.mocked(dns.promises.lookup).mockResolvedValue([{ address: "10.0.0.1", family: 4 }] as never);
     await expect(validateUrl("https://evil.example.com/")).rejects.toThrow(UnsafeUrlError);
+    await expect(validateUrl("https://evil.example.com/")).rejects.toMatchObject({
+      code: "private_address",
+    });
+  });
+
+  it("gives code invalid_resolved_address when DNS returns something that is not an IP", async () => {
+    vi.mocked(dns.promises.lookup).mockResolvedValue([
+      { address: "not-an-ip", family: 4 },
+    ] as never);
+    await expect(validateUrl("https://odd.example.com/")).rejects.toMatchObject({
+      reason: "DNS resolved to invalid IP: not-an-ip",
+      code: "invalid_resolved_address",
+    });
   });
 
   it("throws with DNS_NULL_ROUTE_CODE when all addresses are null-route", async () => {

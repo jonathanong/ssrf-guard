@@ -46,10 +46,15 @@ function closeDispatcher(dispatcher: Dispatcher | undefined): void {
 
 function getRedirectUrl(response: UndiciResponse, currentUrl: string): URL {
   const location = response.headers.get("location");
-  if (!location) throw new UnsafeUrlError(currentUrl, "redirect response missing Location header");
+  if (!location)
+    throw new UnsafeUrlError(
+      currentUrl,
+      "redirect response missing Location header",
+      "invalid_redirect",
+    );
   const redirectUrl = URL.parse(location, currentUrl);
   if (redirectUrl === null) {
-    throw new UnsafeUrlError(currentUrl, "invalid redirect URL");
+    throw new UnsafeUrlError(currentUrl, "invalid redirect URL", "invalid_redirect");
   }
   return redirectUrl;
 }
@@ -57,7 +62,7 @@ function getRedirectUrl(response: UndiciResponse, currentUrl: string): URL {
 function parseInitialUrl(initialUrl: string | URL): URL {
   if (initialUrl instanceof URL) return new URL(initialUrl.href);
   const url = URL.parse(initialUrl);
-  if (url === null) throw new UnsafeUrlError(initialUrl, "invalid URL");
+  if (url === null) throw new UnsafeUrlError(initialUrl, "invalid URL", "invalid_url");
   return url;
 }
 
@@ -103,7 +108,11 @@ async function fetchFollowingRedirects(
       !HTTP_PROTOCOLS.has(currentUrl.protocol as AllowedProtocol) ||
       !allowedProtocols.includes(currentUrl.protocol as AllowedProtocol)
     ) {
-      throw new UnsafeUrlError(currentUrl.href, `protocol not allowed: ${currentUrl.protocol}`);
+      throw new UnsafeUrlError(
+        currentUrl.href,
+        `protocol not allowed: ${currentUrl.protocol}`,
+        "protocol_not_allowed",
+      );
     }
 
     const validateOptions: ValidateUrlOptions = {};
@@ -139,7 +148,11 @@ async function fetchFollowingRedirects(
         // v8 ignore next
         response.body?.cancel().catch(() => {});
         closeDispatcher(dispatcher);
-        throw new UnsafeUrlError(currentUrl.href, `too many redirects (max: ${maxRedirects})`);
+        throw new UnsafeUrlError(
+          currentUrl.href,
+          `too many redirects (max: ${maxRedirects})`,
+          "too_many_redirects",
+        );
       }
 
       // v8 ignore next
@@ -176,5 +189,9 @@ async function fetchFollowingRedirects(
     }
   }
 
-  throw new UnsafeUrlError(currentUrl.href, `too many redirects (max: ${maxRedirects})`);
+  throw new UnsafeUrlError(
+    currentUrl.href,
+    `too many redirects (max: ${maxRedirects})`,
+    "too_many_redirects",
+  );
 }

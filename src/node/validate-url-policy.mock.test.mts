@@ -23,6 +23,7 @@ describe("validateUrl hostname and protocol policy (mocked DNS)", () => {
       }),
     ).rejects.toMatchObject({
       reason: "hostname not allowed: api.localhost",
+      code: "hostname_not_allowed",
     });
 
     expect(vi.mocked(dns.promises.lookup)).not.toHaveBeenCalled();
@@ -68,6 +69,7 @@ describe("validateUrl hostname and protocol policy (mocked DNS)", () => {
       }),
     ).rejects.toMatchObject({
       reason: "protocol not allowed: ftp:",
+      code: "protocol_not_allowed",
     });
 
     expect(vi.mocked(dns.promises.lookup)).not.toHaveBeenCalled();

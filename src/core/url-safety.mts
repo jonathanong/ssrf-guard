@@ -48,14 +48,23 @@ export function sanitizeUrl(url: string): string {
   return u.href;
 }
 
+export type UnsafeResolvedAddressErrorCode = "private_address" | "invalid_resolved_address";
+
 export class UnsafeResolvedAddressError extends Error {
   readonly rawUrl: string;
   readonly address: string;
+  readonly code: UnsafeResolvedAddressErrorCode;
 
-  constructor(rawUrl: string, address: string, message = `DNS resolved to private IP: ${address}`) {
+  constructor(
+    rawUrl: string,
+    address: string,
+    message = `DNS resolved to private IP: ${address}`,
+    code: UnsafeResolvedAddressErrorCode = "private_address",
+  ) {
     super(message);
     this.rawUrl = sanitizeUrl(rawUrl);
     this.address = address;
+    this.code = code;
   }
 }
 
@@ -126,6 +135,7 @@ export function validateResolvedAddresses<T extends ResolvedAddressLike>(
         rawUrl,
         address,
         `DNS resolved to invalid IP: ${address}`,
+        "invalid_resolved_address",
       );
     }
     if (isPrivateIp(address)) throw new UnsafeResolvedAddressError(rawUrl, address);
