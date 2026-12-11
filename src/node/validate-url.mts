@@ -25,6 +25,9 @@ export interface ValidateUrlOptions {
   signal?: AbortSignal;
 }
 
+/** DNS lookup limit in milliseconds when the caller passes neither `timeoutMs` nor `signal`. */
+export const DEFAULT_DNS_TIMEOUT_MS = 5000;
+
 const DEFAULT_ALLOWED_PROTOCOLS: readonly AllowedProtocol[] = ["http:", "https:"];
 const HTTP_PROTOCOLS = new Set<AllowedProtocol>(DEFAULT_ALLOWED_PROTOCOLS);
 type LookupAllOptionsWithSignal = LookupAllOptions & { signal?: AbortSignal };
@@ -83,7 +86,11 @@ function lookupHostname(
   hostname: string,
   options: ValidateUrlOptions | undefined,
 ): Promise<LookupAddress[]> {
-  const { signal, timeoutMs } = options ?? {};
+  const { signal } = options ?? {};
+  let { timeoutMs } = options ?? {};
+  if (signal === undefined && timeoutMs === undefined) timeoutMs = DEFAULT_DNS_TIMEOUT_MS;
+  // Infinity means no timer; setTimeout would fire at once for it.
+  if (timeoutMs === Number.POSITIVE_INFINITY) timeoutMs = undefined;
   if (signal?.aborted) {
     return Promise.reject(createAbortErrorForSignal(hostname, signal));
   }
