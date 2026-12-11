@@ -156,6 +156,8 @@ interface ValidateUrlOptions {
 }
 ```
 
+`timeoutMs` limits the DNS lookup and rejects with an `AbortError` when it expires. When you pass neither `timeoutMs` nor `signal`, the lookup is limited to `DEFAULT_DNS_TIMEOUT_MS` (5000 ms, exported from `ssrf-guard/node`). Pass `timeoutMs: Infinity` to turn the limit off. A `timeoutMs` or `signal` you pass replaces the default.
+
 `AllowedProtocol` is the exported union type `"http:" | "https:"` used by both option objects.
 
 #### `safeFetch(initialUrl: string | URL, options?: SafeFetchOptions): Promise<Response>`
