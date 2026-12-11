@@ -66,11 +66,13 @@ describe("safeFetch limits", () => {
     expect(await response.text()).toBe("xxxxxx");
   });
 
-  it("passes no signal to validation when the timeout is off and the caller gave none", async () => {
+  it("turns off the DNS timeout in validation when the fetch timeout is off and the caller gave no signal", async () => {
     vi.mocked(validateUrl).mockClear();
     const response = await safeFetch(`${base}/big`, { timeoutMs: Infinity });
     await response.arrayBuffer();
-    expect(vi.mocked(validateUrl)).toHaveBeenCalledWith(`${base}/big`, {});
+    expect(vi.mocked(validateUrl)).toHaveBeenCalledWith(`${base}/big`, {
+      timeoutMs: Number.POSITIVE_INFINITY,
+    });
   });
 
   it("rejects invalid limits before fetching", async () => {

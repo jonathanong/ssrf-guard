@@ -121,6 +121,8 @@ async function fetchFollowingRedirects(
       validateOptions.allowedProtocols = allowedProtocols;
     }
     if (signal !== undefined) validateOptions.signal = signal;
+    // timeoutMs: Infinity with no signal means no limit, so keep validateUrl's default off.
+    else validateOptions.timeoutMs = Number.POSITIVE_INFINITY;
     const resolvedAddresses: ResolvedSafeAddress[] = await validateUrl(
       currentUrl.href,
       validateOptions,
