@@ -1,4 +1,4 @@
-import { Headers } from "undici";
+import { Headers } from "undici/index.js";
 
 // Security: credential headers always stripped on cross-origin redirects
 const SENSITIVE_HEADERS = ["authorization", "cookie", "cookie2", "proxy-authorization"] as const;

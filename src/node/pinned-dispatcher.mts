@@ -1,4 +1,6 @@
-import { Agent } from "undici";
+// Bun replaces the bare specifier `undici` with a built-in that ignores dispatchers, which would skip
+// the pinned address. The file path resolves to the installed package on both runtimes.
+import { Agent } from "undici/index.js";
 import type { LookupFunction } from "node:net";
 import type { ResolvedSafeAddress } from "../core/index.mjs";
 

@@ -6,8 +6,8 @@ vi.mock("./validate-url.mjs", () => ({
   validateUrl: vi.fn(),
 }));
 
-vi.mock("undici", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("undici")>();
+vi.mock("undici/index.js", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("undici/index.js")>();
   return {
     ...actual,
     fetch: vi.fn(),
@@ -15,7 +15,7 @@ vi.mock("undici", async (importOriginal) => {
 });
 
 const { validateUrl } = await import("./validate-url.mjs");
-const { fetch: undiciFetch } = await import("undici");
+const { fetch: undiciFetch } = await import("undici/index.js");
 
 const PUBLIC_ADDRESSES = [{ address: "93.184.216.34", family: 4 as const }];
 
