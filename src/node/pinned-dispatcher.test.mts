@@ -4,7 +4,7 @@ import {
   createPinnedDispatcher,
   createPinnedDispatcherCache,
 } from "./pinned-dispatcher.mjs";
-import { Agent } from "undici";
+import { Agent } from "undici/index.js";
 
 describe("createPinnedLookup", () => {
   it("returns all addresses when options.all is true", () => {

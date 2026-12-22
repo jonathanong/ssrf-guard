@@ -1,12 +1,12 @@
 import { describe, expect, it, vi } from "vitest";
-import type { Agent as UndiciAgent } from "undici";
+import type { Agent as UndiciAgent } from "undici/index.js";
 
 const agentCapture = vi.hoisted(() => ({
   options: undefined as UndiciAgent.Options | undefined,
   lastClose: undefined as (() => Promise<void>) | undefined,
 }));
 
-vi.mock("undici", () => ({
+vi.mock("undici/index.js", () => ({
   Agent: class {
     close = vi.fn<() => Promise<void>>().mockResolvedValue(undefined);
 
