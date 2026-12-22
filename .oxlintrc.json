@@ -1,5 +1,17 @@
 {
   "rules": {
-    "max-lines": ["error", { "max": 200 }]
+    "max-lines": ["error", { "max": 200 }],
+    "no-restricted-imports": [
+      "error",
+      {
+        "paths": [
+          {
+            "name": "undici",
+            "allowTypeImports": true,
+            "message": "Bun replaces undici with a built-in that ignores dispatchers; import undici/index.js."
+          }
+        ]
+      }
+    ]
   }
 }
