@@ -1,9 +1,6 @@
 /* oxlint-disable no-await-in-loop -- redirects must validate and fetch each hop sequentially */
-import {
-  fetch as undiciFetch,
-  type Dispatcher,
-  type Response as UndiciResponse,
-} from "undici/index.js";
+import type { Dispatcher, Response as UndiciResponse } from "undici";
+import { fetch as undiciFetch } from "undici/index.js";
 import { validateUrl } from "./validate-url.mjs";
 import { createPinnedDispatcher } from "./pinned-dispatcher.mjs";
 import { UnsafeUrlError } from "./errors.mjs";
