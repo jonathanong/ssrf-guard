@@ -199,10 +199,10 @@ importers:
         specifier: ^5.1.2
         version: 5.1.2(vitest@5.1.2)
       oxfmt:
-        specifier: 0.84.0
+        specifier: ^0.84.0
         version: 0.84.0
       oxlint:
-        specifier: 1.99.0
+        specifier: ^1.99.0
         version: 1.99.0
       typescript:
         specifier: ^7.1.2
